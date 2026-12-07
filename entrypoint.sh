@@ -14,6 +14,7 @@ EMAIL=$(echo "$input_json" | jq -r '.email')
 DOMAINS=$(echo "$input_json" | jq -r '.domains')
 FILE_PATH=$(echo "$input_json" | jq -r '.["file-path"]')
 GENERATE_FULLCERT=$(echo "$input_json" | jq -r '.["generate-fullcert"]')
+FOLLOW_CNAME=$(echo "$input_json" | jq -r '.["follow-cname"] // "false"')
 
 CERTBOT_FILE_PATH=${FILE_PATH}_certbot.tar.gz
 FILE_PATH=${FILE_PATH}.tar.gz
@@ -41,6 +42,12 @@ fi
 if [ "${ACTIONS_RUNNER_DEBUG:-}" = "true" ] || [ "${ACTIONS_STEP_DEBUG:-}" = "true" ]; then
   # certbot verbose
   CERTBOT_OPTIONS+=" -v"
+fi
+
+if [[ $FOLLOW_CNAME == "true" ]]; then
+  AUTH_OPTIONS="--manual --preferred-challenges dns --manual-auth-hook /hooks/auth.sh --manual-cleanup-hook /hooks/cleanup.sh"
+else
+  AUTH_OPTIONS="--dns-route53"
 fi
 
 echo '*************** Setting up awscli ***************'
@@ -74,7 +81,7 @@ else
 fi
 
 echo "*************** Creating or renewing certificate for $DOMAINS ***************"
-output=$(certbot certonly --agree-tos --non-interactive --dns-route53 -m $EMAIL \
+output=$(certbot certonly --agree-tos --non-interactive $AUTH_OPTIONS -m $EMAIL \
   --cert-name ${FIRST_DOMAIN} \
   $DOMAIN_ARGS $CERTBOT_OPTIONS)
 exit_code=$?
