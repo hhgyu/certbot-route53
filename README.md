@@ -26,7 +26,7 @@ This GitHub Action allows you to add or renew Let's Encrypt certificates using C
 | `domains`          | Comma-separated list of domains for which certificates will be generated.                            | ✅        | -              |
 | `file-path`        | Relative path for the certificate file (no leading `/`); `.tar.gz` is automatically appended.         | ✅        | -              |
 | `generate-fullcert`| Generate a full certificate chain + private key (e.g., for haproxy).                                  | ❌        | `false`        |
-| `follow-cname`     | Follow CNAME delegation of `_acme-challenge.<domain>` and write the TXT record in the Route53 zone it points to. Use for domains whose DNS is not in Route53. | ❌        | `false`        |
+| `follow-cname`     | Follow CNAME delegation of `_acme-challenge.<domain>` and write the TXT record in the Route53 zone it points to. Use for domains whose DNS is not in Route53. Needs `route53:ListResourceRecordSets` (see [IAM Permissions](#iam-permissions)). | ❌        | `false`        |
 | `test-cert`        | Use Let's Encrypt staging server for testing (set to `true` for testing purposes).                   | ❌        | `false`        |
 | `dry-run`          | Simulate the process without generating certificates (set to `true` for configuration testing).       | ❌        | `false`        |
 
@@ -84,3 +84,39 @@ The action follows each CNAME, writes the TXT record in the `example.com` hosted
           file-path: "certs/a.other.com"
           follow-cname: "true"
 ```
+
+---
+
+## IAM Permissions
+
+The default mode (`--dns-route53`) needs:
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": ["route53:ListHostedZones", "route53:GetChange"],
+      "Resource": "*"
+    },
+    {
+      "Effect": "Allow",
+      "Action": "route53:ChangeResourceRecordSets",
+      "Resource": "arn:aws:route53:::hostedzone/<ZONE_ID>"
+    }
+  ]
+}
+```
+
+`follow-cname: "true"` also reads the existing TXT record so that several values on one name (apex + wildcard) are kept. Add `route53:ListResourceRecordSets` on the zone the CNAMEs point to:
+
+```json
+{
+  "Effect": "Allow",
+  "Action": "route53:ListResourceRecordSets",
+  "Resource": "arn:aws:route53:::hostedzone/<DELEGATION_ZONE_ID>"
+}
+```
+
+The S3 bucket also needs `s3:GetObject`, `s3:PutObject` and `s3:ListBucket` (for `head-object` on a missing key).
