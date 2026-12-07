@@ -4,6 +4,7 @@ RUN apk add --no-cache --update \
  augeas \
  aws-cli \
  bash \
+ bind-tools \
  curl \
  gnupg \
  gzip \
@@ -29,7 +30,8 @@ RUN echo "**** install Python ****" && \
 RUN mkdir -p /etc/letsencrypt
 
 COPY entrypoint.sh /entrypoint.sh
+COPY hooks/ /hooks/
 
-RUN chmod +x /entrypoint.sh
+RUN chmod +x /entrypoint.sh /hooks/*.sh
 
 ENTRYPOINT ["/entrypoint.sh"]

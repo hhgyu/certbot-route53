@@ -29,6 +29,10 @@ inputs:
     description: 'Generate a full certificate chain + private key (e.g., for haproxy). Default is false.'
     required: false
     default: 'false'
+  follow-cname:
+    description: 'Follow CNAME delegation of _acme-challenge.<domain> and write the TXT record in the Route53 zone it points to (e.g. "_acme-challenge.a.example.com CNAME a.example.com.acme.mydomain.com"). Use when the domain DNS is not in Route53. Default is false.'
+    required: false
+    default: 'false'
   test-cert:
     description: 'Send a request to the staging server instead of the production server (useful for testing).'
     required: false
